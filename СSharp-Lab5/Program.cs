@@ -1,4 +1,6 @@
-﻿namespace СSharp_Lab5;
+﻿using СSharp_Lab5.Contexts;
+
+namespace СSharp_Lab5;
 
 class Program
 {

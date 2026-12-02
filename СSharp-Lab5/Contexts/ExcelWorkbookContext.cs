@@ -2,9 +2,9 @@
 using СSharp_Lab5.Entities;
 using СSharp_Lab5.Enums;
 
-namespace СSharp_Lab5;
+namespace СSharp_Lab5.Contexts;
 
-public class ExcelWorkbookContext
+public class ExcelWorkbookContext : IContext
 {
     private string _path;
 

@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using СSharp_Lab5.Entities;
+using СSharp_Lab5.Enums;
 
 namespace СSharp_Lab5;
 
@@ -15,15 +16,14 @@ public class DbSet<T> : IEnumerable<T> where T : Entity
 
     public void Add(T entity)
     {
+        entity.State = EntityState.Added;
         _data.Add(entity);
     }
 
-    public void AddRange(List<T> entities)
+    public void Remove(T entity)
     {
-        foreach (T entity in entities)
-        {
-            _data.Add(entity);
-        }
+        entity.State = EntityState.Deleted;
+        _data.Remove(entity);
     }
 
     public IEnumerator<T> GetEnumerator()

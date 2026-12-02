@@ -1,4 +1,5 @@
 ﻿using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Office2010.ExcelAc;
 using СSharp_Lab5.Entities;
 using СSharp_Lab5.Enums;
 
@@ -55,7 +56,7 @@ public class ExcelWorkbookContext : IContext
 
         if (deleted.Count > 0)
         {
-            HashSet<int> keysToDelete = new HashSet<int>(deleted.Select(e => e.Id));
+            HashSet<int> keysToDelete = new HashSet<int>(deleted.Select(e => e.OperationId));
             List<int> rowsToDelete = new List<int>();
 
             int lastRowNum = sheet.LastRowUsed().RowNumber();
@@ -103,12 +104,12 @@ public class ExcelWorkbookContext : IContext
 
         foreach (ProductTransportInfo entity in added)
         {
-            if (!existingKeys.Add(entity.Id))
+            if (!existingKeys.Add(entity.OperationId))
             {
-                throw new InvalidOperationException($"Дубликат ключа ProductTransportInfo.Id = {entity.Id}");
+                throw new InvalidOperationException($"Дубликат ключа ProductTransportInfo.OperationId = {entity.OperationId}");
             }
 
-            sheet.Cell(nextRow, 1).Value = entity.Id;
+            sheet.Cell(nextRow, 1).Value = entity.OperationId;
             sheet.Cell(nextRow, 2).Value = entity.DateTime;
             sheet.Cell(nextRow, 3).Value = entity.ShopId;
             sheet.Cell(nextRow, 4).Value = entity.Article;
@@ -246,7 +247,7 @@ public class ExcelWorkbookContext : IContext
         {
             if (!existingKeys.Add(entity.Id))
             {
-                throw new InvalidOperationException($"Дубликат ключа Category.Id = {entity.Id}");
+                throw new InvalidOperationException($"Дубликат ключа Category.OperationId = {entity.Id}");
             }
 
             sheet.Cell(nextRow, 1).Value = entity.Id;
@@ -314,7 +315,7 @@ public class ExcelWorkbookContext : IContext
         {
             if (!existingKeys.Add(entity.Id))
             {
-                throw new InvalidOperationException($"Дубликат ключа Shop.Id = {entity.Id}");
+                throw new InvalidOperationException($"Дубликат ключа Shop.OperationId = {entity.Id}");
             }
 
             sheet.Cell(nextRow, 1).Value = entity.Id;
@@ -329,6 +330,8 @@ public class ExcelWorkbookContext : IContext
     private void LoadProducts(IXLWorksheet sheet)
     {
         int lastRowNum = sheet.LastRowUsed().RowNumber();
+
+        List<Product> productsList = new List<Product>();
 
         string article;
         string title;
@@ -372,14 +375,18 @@ public class ExcelWorkbookContext : IContext
                 continue;
             }
 
-            Products.Add(new Product(article, categoryId, title,
+            productsList.Add(new Product(article, categoryId, title,
                 purchasePrice, sellingPrice, possibleDiscount));
         }
+        
+        Products.Load(productsList);
     }
 
     private void LoadCategories(IXLWorksheet sheet)
     {
         int lastRowNum = sheet.LastRowUsed().RowNumber();
+
+        List<Category> categoriesList = new List<Category>();
 
         int id;
         string name;
@@ -395,13 +402,17 @@ public class ExcelWorkbookContext : IContext
             name = sheet.Cell(row, 2).GetString();
             ageRestriction = sheet.Cell(row, 3).GetString();
 
-            Categories.Add(new Category(id, name, ageRestriction));
+            categoriesList.Add(new Category(id, name, ageRestriction));
         }
+
+        Categories.Load(categoriesList);
     }
 
     private void LoadShops(IXLWorksheet sheet)
     {
         int lastRowNum = sheet.LastRowUsed().RowNumber();
+
+        List<Shop> shopsList = new List<Shop>();
 
         string id;
         string district;
@@ -413,14 +424,18 @@ public class ExcelWorkbookContext : IContext
             district = sheet.Cell(row, 2).GetString();
             street = sheet.Cell(row, 3).GetString();
 
-            Shops.Add(new Shop(id, district, street));
+            shopsList.Add(new Shop(id, district, street));
         }
+
+        Shops.Load(shopsList);
     }
 
     private void LoadProductTransportInfos(IXLWorksheet sheet)
     {
         int lastRowNum = sheet.LastRowUsed().RowNumber();
 
+        List<ProductTransportInfo> productTransportInfosList = new List<ProductTransportInfo>();
+        
         int id;
         DateTime dateTime;
         string shopId;
@@ -455,7 +470,9 @@ public class ExcelWorkbookContext : IContext
             ProductTransportInfo info = new ProductTransportInfo(id, dateTime, shopId, article,
                 operationType, count, hasDiscountCardStatus);
 
-            ProductTransportInfos.Add(info);
+            productTransportInfosList.Add(info);
         }
+        
+        ProductTransportInfos.Load(productTransportInfosList);
     }
 }

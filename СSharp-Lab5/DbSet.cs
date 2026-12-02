@@ -13,6 +13,12 @@ public class DbSet<T> : IEnumerable<T> where T : Entity
         _data = new List<T>();
     }
 
+    public void Load(List<T> entities)
+    {
+        _data.Clear();
+        _data.AddRange(entities);
+    }
+
 
     public void Add(T entity)
     {

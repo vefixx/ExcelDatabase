@@ -4,6 +4,7 @@ class Program
 {
     static void Main(string[] args)
     {
-        Console.WriteLine("Hello, World!");
+        var context = new ExcelWorkbookContext(@"C:\Users\verew\OneDrive\Рабочий стол\LR5-var1.xlsx");
+        context.LoadDatabase();
     }
 }

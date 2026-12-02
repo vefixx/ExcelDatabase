@@ -1,6 +1,6 @@
 ﻿namespace СSharp_Lab5.Entities;
 
-public class Product
+public class Product : Entity
 {
     public Product(string article, uint categoryId, string title, uint purchasePrice, uint sellingPrice, uint possibleDiscount)
     {

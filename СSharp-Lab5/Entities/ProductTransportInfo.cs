@@ -1,9 +1,9 @@
 ﻿
 namespace СSharp_Lab5.Entities;
 
-public class ProductTransportInfo
+public class ProductTransportInfo : Entity
 {
-    public ProductTransportInfo(uint id, DateTime dateTime, string shopId, string article, string operationType, uint count)
+    public ProductTransportInfo(uint id, DateTime dateTime, string shopId, string article, string operationType, uint count, string hasDiscountCardStatus)
     {
         Id = id;
         DateTime = dateTime;
@@ -11,6 +11,7 @@ public class ProductTransportInfo
         Article = article;
         OperationType = operationType;
         Count = count;
+        HasDiscountCardStatus = hasDiscountCardStatus;
     }
 
     public uint Id { get; init; }
@@ -19,11 +20,11 @@ public class ProductTransportInfo
     public string Article { get; init; }
     public string OperationType { get; init; }
     public uint Count { get; init; }
-    public bool HasDiscountCard { get; init; }
+    public string HasDiscountCardStatus { get; init; }
 
     public override string ToString()
     {
         return
-            $"Движение товара №{Id}, Дата: {DateTime}, ID магазина: {ShopId}, Артикул: {Article}, Тип операции: {OperationType}, Кол-во упаковок шт.: {Count}, Наличие карты клиента: {HasDiscountCard}";
+            $"Движение товара №{Id}, Дата: {DateTime}, ID магазина: {ShopId}, Артикул: {Article}, Тип операции: {OperationType}, Кол-во упаковок шт.: {Count}, Наличие карты клиента: {HasDiscountCardStatus}";
     }
 }

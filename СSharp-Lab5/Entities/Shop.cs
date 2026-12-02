@@ -1,6 +1,6 @@
 ﻿namespace СSharp_Lab5.Entities;
 
-public class Shop
+public class Shop : Entity
 {
     public Shop(string id, string district, string street)
     {

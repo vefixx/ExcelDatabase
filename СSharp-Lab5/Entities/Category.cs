@@ -1,6 +1,6 @@
 ﻿namespace СSharp_Lab5.Entities;
 
-public class Category
+public class Category : Entity
 {
     public Category(uint id, string name, string ageRestriction)
     {

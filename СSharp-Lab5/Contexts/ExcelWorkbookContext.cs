@@ -1,5 +1,4 @@
 ﻿using ClosedXML.Excel;
-using DocumentFormat.OpenXml.Office2010.ExcelAc;
 using СSharp_Lab5.Entities;
 using СSharp_Lab5.Enums;
 
@@ -13,25 +12,22 @@ public class ExcelWorkbookContext : IContext
     {
         _path = path;
 
-        ProductTransportInfos = new DbSet<ProductTransportInfo>();
-        Products = new DbSet<Product>();
-        Categories = new DbSet<Category>();
-        Shops = new DbSet<Shop>();
+        Animals = new DbSet<Animal>();
+        Buyers = new DbSet<Buyer>();
+        Sales = new DbSet<Sale>();
     }
-    
-    public DbSet<ProductTransportInfo> ProductTransportInfos { get; init; }
-    public DbSet<Product> Products { get; init; }
-    public DbSet<Category> Categories { get; init; }
-    public DbSet<Shop> Shops { get; init; }
+
+    public DbSet<Animal> Animals { get; init; }
+    public DbSet<Buyer> Buyers { get; init; }
+    public DbSet<Sale> Sales { get; init; }
 
     public void LoadDatabase()
     {
         using (XLWorkbook workbook = new XLWorkbook(_path))
         {
-            LoadProductTransportInfos(workbook.Worksheet(1));
-            LoadProducts(workbook.Worksheet(2));
-            LoadCategories(workbook.Worksheet(3));
-            LoadShops(workbook.Worksheet(4));
+            LoadAnimals(workbook.Worksheet(1));
+            LoadBuyers(workbook.Worksheet(2));
+            LoadSales(workbook.Worksheet(3));
         }
     }
 
@@ -39,27 +35,30 @@ public class ExcelWorkbookContext : IContext
     {
         using (XLWorkbook workbook = new XLWorkbook(_path))
         {
-            SaveProductTransportInfos(workbook.Worksheet(1));
-            SaveProducts(workbook.Worksheet(2));
-            SaveCategories(workbook.Worksheet(3));
-            SaveShops(workbook.Worksheet(4));
+            SaveAnimals(workbook.Worksheet(1));
+            SaveBuyers(workbook.Worksheet(2));
+            SaveSales(workbook.Worksheet(3));
 
             workbook.Save();
         }
     }
 
-    private void SaveProductTransportInfos(IXLWorksheet sheet)
+
+    private void SaveAnimals(IXLWorksheet sheet)
     {
-        List<ProductTransportInfo> deleted = ProductTransportInfos
+        List<Animal> deleted = Animals
             .Where(e => e.State == EntityState.Deleted)
             .ToList();
 
         if (deleted.Count > 0)
         {
-            HashSet<int> keysToDelete = new HashSet<int>(deleted.Select(e => e.OperationId));
+            HashSet<int> keysToDelete = new HashSet<int>(
+                deleted.Select(e => e.Id));
+
             List<int> rowsToDelete = new List<int>();
 
             int lastRowNum = sheet.LastRowUsed().RowNumber();
+
             for (int row = 2; row <= lastRowNum; row++)
             {
                 if (int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out int key)
@@ -74,13 +73,13 @@ public class ExcelWorkbookContext : IContext
                 sheet.Row(row).Delete();
             }
 
-            foreach (ProductTransportInfo entity in deleted)
+            foreach (Animal entity in deleted)
             {
                 entity.State = EntityState.Unchanged;
             }
         }
 
-        List<ProductTransportInfo> added = ProductTransportInfos
+        List<Animal> added = Animals
             .Where(e => e.State == EntityState.Added)
             .ToList();
 
@@ -102,109 +101,64 @@ public class ExcelWorkbookContext : IContext
 
         int nextRow = lastRow + 1;
 
-        foreach (ProductTransportInfo entity in added)
+        foreach (Animal entity in added)
         {
-            if (!existingKeys.Add(entity.OperationId))
+            if (!existingKeys.Add(entity.Id))
             {
-                throw new InvalidOperationException($"Дубликат ключа ProductTransportInfo.OperationId = {entity.OperationId}");
+                throw new InvalidOperationException($"Дубликат ключа Animal.Id = {entity.Id}");
             }
 
-            sheet.Cell(nextRow, 1).Value = entity.OperationId;
-            sheet.Cell(nextRow, 2).Value = entity.DateTime;
-            sheet.Cell(nextRow, 3).Value = entity.ShopId;
-            sheet.Cell(nextRow, 4).Value = entity.Article;
-            sheet.Cell(nextRow, 5).Value = entity.OperationType;
-            sheet.Cell(nextRow, 6).Value = entity.Count;
-            sheet.Cell(nextRow, 7).Value = entity.HasDiscountCardStatus.ToString();
+            sheet.Cell(nextRow, 1).Value = entity.Id;
+            sheet.Cell(nextRow, 2).Value = entity.Type;
+            sheet.Cell(nextRow, 3).Value = entity.Breed;
 
             nextRow++;
             entity.State = EntityState.Unchanged;
         }
     }
 
-    private void SaveProducts(IXLWorksheet sheet)
+    private void LoadAnimals(IXLWorksheet sheet)
     {
-        List<Product> deleted = Products
-            .Where(e => e.State == EntityState.Deleted)
-            .ToList();
+        int lastRowNum = sheet.LastRowUsed().RowNumber();
 
-        if (deleted.Count > 0)
+        List<Animal> animalsList = new List<Animal>();
+
+        int id;
+        string type;
+        string breed;
+
+        for (int row = 2; row <= lastRowNum; row++)
         {
-            HashSet<string> keysToDelete = new HashSet<string>(
-                deleted.Select(e => e.Article));
-            List<int> rowsToDelete = new List<int>();
-
-            int lastRowNum = sheet.LastRowUsed().RowNumber();
-            for (int row = 2; row <= lastRowNum; row++)
+            if (!int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out id))
             {
-                string key = sheet.Cell(row, 1).GetString();
-                if (!string.IsNullOrWhiteSpace(key) && keysToDelete.Contains(key))
-                {
-                    rowsToDelete.Add(row);
-                }
+                continue;
             }
 
-            foreach (int row in rowsToDelete.OrderByDescending(r => r))
-            {
-                sheet.Row(row).Delete();
-            }
+            type = sheet.Cell(row, 2).GetString();
+            breed = sheet.Cell(row, 3).GetString();
 
-            foreach (var entity in deleted)
-            {
-                entity.State = EntityState.Unchanged;
-            }
+            animalsList.Add(new Animal(id, type, breed));
         }
 
-        List<Product> added = Products
-            .Where(e => e.State == EntityState.Added)
-            .ToList();
-        if (added.Count == 0) return;
-
-        HashSet<string> existingKeys = new HashSet<string>();
-        int lastRow = sheet.LastRowUsed().RowNumber();
-
-        for (int row = 2; row <= lastRow; row++)
-        {
-            string key = sheet.Cell(row, 1).GetString();
-            if (!string.IsNullOrWhiteSpace(key))
-            {
-                existingKeys.Add(key);
-            }
-        }
-
-        int nextRow = lastRow + 1;
-
-        foreach (Product entity in added)
-        {
-            if (!existingKeys.Add(entity.Article))
-            {
-                throw new InvalidOperationException($"Дубликат ключа Product.Article = {entity.Article}");
-            }
-
-            sheet.Cell(nextRow, 1).Value = entity.Article;
-            sheet.Cell(nextRow, 2).Value = entity.CategoryId;
-            sheet.Cell(nextRow, 3).Value = entity.Title;
-            sheet.Cell(nextRow, 4).Value = entity.PurchasePrice;
-            sheet.Cell(nextRow, 5).Value = entity.SellingPrice;
-            sheet.Cell(nextRow, 6).Value = entity.PossibleDiscount;
-
-            nextRow++;
-            entity.State = EntityState.Unchanged;
-        }
+        Animals.Load(animalsList);
     }
 
-    private void SaveCategories(IXLWorksheet sheet)
+
+    private void SaveBuyers(IXLWorksheet sheet)
     {
-        List<Category> deleted = Categories
+        List<Buyer> deleted = Buyers
             .Where(e => e.State == EntityState.Deleted)
             .ToList();
 
         if (deleted.Count > 0)
         {
-            HashSet<int> keysToDelete = new HashSet<int>(deleted.Select(e => e.Id));
+            HashSet<int> keysToDelete = new HashSet<int>(
+                deleted.Select(e => e.Id));
+
             List<int> rowsToDelete = new List<int>();
 
             int lastRowNum = sheet.LastRowUsed().RowNumber();
+
             for (int row = 2; row <= lastRowNum; row++)
             {
                 if (int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out int key)
@@ -219,16 +173,20 @@ public class ExcelWorkbookContext : IContext
                 sheet.Row(row).Delete();
             }
 
-            foreach (Category entity in deleted)
+            foreach (Buyer entity in deleted)
             {
                 entity.State = EntityState.Unchanged;
             }
         }
 
-        List<Category> added = Categories
+        List<Buyer> added = Buyers
             .Where(e => e.State == EntityState.Added)
             .ToList();
-        if (added.Count == 0) return;
+
+        if (added.Count == 0)
+        {
+            return;
+        }
 
         HashSet<int> existingKeys = new HashSet<int>();
         int lastRow = sheet.LastRowUsed().RowNumber();
@@ -243,39 +201,76 @@ public class ExcelWorkbookContext : IContext
 
         int nextRow = lastRow + 1;
 
-        foreach (Category entity in added)
+        foreach (Buyer entity in added)
         {
             if (!existingKeys.Add(entity.Id))
             {
-                throw new InvalidOperationException($"Дубликат ключа Category.OperationId = {entity.Id}");
+                throw new InvalidOperationException($"Дубликат ключа Buyer.Id = {entity.Id}");
             }
 
             sheet.Cell(nextRow, 1).Value = entity.Id;
             sheet.Cell(nextRow, 2).Value = entity.Name;
-            sheet.Cell(nextRow, 3).Value = entity.AgeRestriction;
+            sheet.Cell(nextRow, 3).Value = entity.Age;
+            sheet.Cell(nextRow, 4).Value = entity.Address;
 
             nextRow++;
             entity.State = EntityState.Unchanged;
         }
     }
 
-    private void SaveShops(IXLWorksheet sheet)
+    private void LoadBuyers(IXLWorksheet sheet)
     {
-        List<Shop> deleted = Shops
+        int lastRowNum = sheet.LastRowUsed().RowNumber();
+
+        List<Buyer> buyersList = new List<Buyer>();
+
+        int id;
+        string name;
+        int age;
+        string address;
+
+        for (int row = 2; row <= lastRowNum; row++)
+        {
+            if (!int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out id))
+            {
+                continue;
+            }
+
+            name = sheet.Cell(row, 2).GetString();
+
+            if (!int.TryParse(sheet.Cell(row, 3).GetFormattedString(), out age))
+            {
+                continue;
+            }
+
+            address = sheet.Cell(row, 4).GetString();
+
+            buyersList.Add(new Buyer(id, name, age, address));
+        }
+
+        Buyers.Load(buyersList);
+    }
+
+
+    private void SaveSales(IXLWorksheet sheet)
+    {
+        List<Sale> deleted = Sales
             .Where(e => e.State == EntityState.Deleted)
             .ToList();
 
         if (deleted.Count > 0)
         {
-            HashSet<string> keysToDelete = new HashSet<string>(
-                deleted.Select(e => e.Id));
+            HashSet<int> keysToDelete = new HashSet<int>(
+                deleted.Select(e => e.SaleId));
+
             List<int> rowsToDelete = new List<int>();
 
             int lastRowNum = sheet.LastRowUsed().RowNumber();
+
             for (int row = 2; row <= lastRowNum; row++)
             {
-                string key = sheet.Cell(row, 1).GetString();
-                if (!string.IsNullOrWhiteSpace(key) && keysToDelete.Contains(key))
+                if (int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out int key)
+                    && keysToDelete.Contains(key))
                 {
                     rowsToDelete.Add(row);
                 }
@@ -286,24 +281,27 @@ public class ExcelWorkbookContext : IContext
                 sheet.Row(row).Delete();
             }
 
-            foreach (Shop entity in deleted)
+            foreach (Sale entity in deleted)
             {
                 entity.State = EntityState.Unchanged;
             }
         }
 
-        List<Shop> added = Shops
+        List<Sale> added = Sales
             .Where(e => e.State == EntityState.Added)
             .ToList();
-        if (added.Count == 0) return;
 
-        HashSet<string> existingKeys = new HashSet<string>();
+        if (added.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<int> existingKeys = new HashSet<int>();
         int lastRow = sheet.LastRowUsed().RowNumber();
 
         for (int row = 2; row <= lastRow; row++)
         {
-            string key = sheet.Cell(row, 1).GetString();
-            if (!string.IsNullOrWhiteSpace(key))
+            if (int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out int key))
             {
                 existingKeys.Add(key);
             }
@@ -311,168 +309,66 @@ public class ExcelWorkbookContext : IContext
 
         int nextRow = lastRow + 1;
 
-        foreach (Shop entity in added)
+        foreach (Sale entity in added)
         {
-            if (!existingKeys.Add(entity.Id))
+            if (!existingKeys.Add(entity.SaleId))
             {
-                throw new InvalidOperationException($"Дубликат ключа Shop.OperationId = {entity.Id}");
+                throw new InvalidOperationException($"Дубликат ключа Sale.SaleId = {entity.SaleId}");
             }
 
-            sheet.Cell(nextRow, 1).Value = entity.Id;
-            sheet.Cell(nextRow, 2).Value = entity.District;
-            sheet.Cell(nextRow, 3).Value = entity.Street;
+            sheet.Cell(nextRow, 1).Value = entity.SaleId;
+            sheet.Cell(nextRow, 2).Value = entity.AnimalId;
+            sheet.Cell(nextRow, 3).Value = entity.BuyerId;
+            sheet.Cell(nextRow, 4).Value = entity.Date;
+            sheet.Cell(nextRow, 5).Value = entity.Price;
 
             nextRow++;
             entity.State = EntityState.Unchanged;
         }
     }
 
-    private void LoadProducts(IXLWorksheet sheet)
+    private void LoadSales(IXLWorksheet sheet)
     {
         int lastRowNum = sheet.LastRowUsed().RowNumber();
 
-        List<Product> productsList = new List<Product>();
+        List<Sale> salesList = new List<Sale>();
 
-        string article;
-        string title;
-        int categoryId;
-        int purchasePrice;
-        int sellingPrice;
-        int possibleDiscount;
-
-        for (int row = 2; row <= lastRowNum; row++)
-        {
-            article = sheet.Cell(row, 1).GetString();
-
-            if (!int.TryParse(sheet.Cell(row, 2).GetFormattedString(), out categoryId))
-            {
-                continue;
-            }
-
-            title = sheet.Cell(row, 3).GetString();
-
-            if (!int.TryParse(sheet.Cell(row, 4).GetFormattedString(), out purchasePrice))
-            {
-                continue;
-            }
-
-            if (!int.TryParse(sheet.Cell(row, 5).GetFormattedString(), out sellingPrice))
-            {
-                continue;
-            }
-
-            string rawDiscount = sheet.Cell(row, 6).GetFormattedString()
-                .Replace("%", "")
-                .Trim();
-
-            if (!int.TryParse(rawDiscount, out possibleDiscount))
-            {
-                continue;
-            }
-
-            if (possibleDiscount > 100)
-            {
-                continue;
-            }
-
-            productsList.Add(new Product(article, categoryId, title,
-                purchasePrice, sellingPrice, possibleDiscount));
-        }
-        
-        Products.Load(productsList);
-    }
-
-    private void LoadCategories(IXLWorksheet sheet)
-    {
-        int lastRowNum = sheet.LastRowUsed().RowNumber();
-
-        List<Category> categoriesList = new List<Category>();
-
-        int id;
-        string name;
-        string ageRestriction;
+        int saleId;
+        int animalId;
+        int buyerId;
+        DateTime date;
+        int price;
 
         for (int row = 2; row <= lastRowNum; row++)
         {
-            if (!int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out id))
+            if (!int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out saleId))
             {
                 continue;
             }
 
-            name = sheet.Cell(row, 2).GetString();
-            ageRestriction = sheet.Cell(row, 3).GetString();
+            if (!int.TryParse(sheet.Cell(row, 2).GetFormattedString(), out animalId))
+            {
+                continue;
+            }
 
-            categoriesList.Add(new Category(id, name, ageRestriction));
+            if (!int.TryParse(sheet.Cell(row, 3).GetFormattedString(), out buyerId))
+            {
+                continue;
+            }
+
+            if (!DateTime.TryParse(sheet.Cell(row, 4).GetFormattedString(), out date))
+            {
+                continue;
+            }
+
+            if (!int.TryParse(sheet.Cell(row, 5).GetFormattedString(), out price))
+            {
+                continue;
+            }
+
+            salesList.Add(new Sale(saleId, animalId, buyerId, date, price));
         }
 
-        Categories.Load(categoriesList);
-    }
-
-    private void LoadShops(IXLWorksheet sheet)
-    {
-        int lastRowNum = sheet.LastRowUsed().RowNumber();
-
-        List<Shop> shopsList = new List<Shop>();
-
-        string id;
-        string district;
-        string street;
-
-        for (int row = 2; row <= lastRowNum; row++)
-        {
-            id = sheet.Cell(row, 1).GetString();
-            district = sheet.Cell(row, 2).GetString();
-            street = sheet.Cell(row, 3).GetString();
-
-            shopsList.Add(new Shop(id, district, street));
-        }
-
-        Shops.Load(shopsList);
-    }
-
-    private void LoadProductTransportInfos(IXLWorksheet sheet)
-    {
-        int lastRowNum = sheet.LastRowUsed().RowNumber();
-
-        List<ProductTransportInfo> productTransportInfosList = new List<ProductTransportInfo>();
-        
-        int id;
-        DateTime dateTime;
-        string shopId;
-        string article;
-        string operationType;
-        int count;
-        string hasDiscountCardStatus;
-
-        for (int row = 2; row <= lastRowNum; row++)
-        {
-            if (!int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out id))
-            {
-                continue;
-            }
-
-            if (!DateTime.TryParse(sheet.Cell(row, 2).GetFormattedString(), out dateTime))
-            {
-                continue;
-            }
-
-            shopId = sheet.Cell(row, 3).GetString();
-            article = sheet.Cell(row, 4).GetString();
-            operationType = sheet.Cell(row, 5).GetString();
-
-            if (!int.TryParse(sheet.Cell(row, 6).GetFormattedString(), out count))
-            {
-                continue;
-            }
-
-            hasDiscountCardStatus = sheet.Cell(row, 7).GetString();
-
-            ProductTransportInfo info = new ProductTransportInfo(id, dateTime, shopId, article,
-                operationType, count, hasDiscountCardStatus);
-
-            productTransportInfosList.Add(info);
-        }
-        
-        ProductTransportInfos.Load(productTransportInfosList);
+        Sales.Load(salesList);
     }
 }

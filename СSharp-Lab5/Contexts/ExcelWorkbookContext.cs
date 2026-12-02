@@ -343,26 +343,33 @@ public class ExcelWorkbookContext : IContext
         {
             if (!int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out saleId))
             {
+                Console.WriteLine(1);
                 continue;
             }
 
             if (!int.TryParse(sheet.Cell(row, 2).GetFormattedString(), out animalId))
             {
+                Console.WriteLine(2);
                 continue;
             }
 
             if (!int.TryParse(sheet.Cell(row, 3).GetFormattedString(), out buyerId))
             {
+                Console.WriteLine(3);
                 continue;
             }
 
-            if (!DateTime.TryParse(sheet.Cell(row, 4).GetFormattedString(), out date))
-            {
-                continue;
-            }
+            date = sheet.Cell(row, 4).GetDateTime();
+            
+            string rawPrice = sheet.Cell(row, 5).GetFormattedString()
+                .Replace("р.", "")
+                .Replace(" ", "")
+                .Replace(" ", "")
+                .Trim();
 
-            if (!int.TryParse(sheet.Cell(row, 5).GetFormattedString(), out price))
+            if (!int.TryParse(rawPrice, out price))
             {
+                Console.WriteLine(4);
                 continue;
             }
 

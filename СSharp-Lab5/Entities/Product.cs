@@ -2,7 +2,7 @@
 
 public class Product : Entity
 {
-    public Product(string article, uint categoryId, string title, uint purchasePrice, uint sellingPrice, uint possibleDiscount)
+    public Product(string article, int categoryId, string title, int purchasePrice, int sellingPrice, int possibleDiscount)
     {
         Article = article;
         CategoryId = categoryId;
@@ -13,11 +13,11 @@ public class Product : Entity
     }
 
     public string Article { get; init; }
-    public uint CategoryId { get; init; }
+    public int CategoryId { get; init; }
     public string Title { get; init; }
-    public uint PurchasePrice { get; init; }
-    public uint SellingPrice { get; init; }
-    public uint PossibleDiscount { get; init; }
+    public int PurchasePrice { get; init; }
+    public int SellingPrice { get; init; }
+    public int PossibleDiscount { get; init; }
 
     public override string ToString()
     {

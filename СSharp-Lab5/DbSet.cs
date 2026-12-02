@@ -16,6 +16,9 @@ public class DbSet<T> : IEnumerable<T> where T : Entity
 
     public void Add(T entity)
     {
+        if (_data.Contains(entity))
+            throw new InvalidOperationException("Сущность уже существует в DbSet.");
+
         entity.State = EntityState.Added;
         _data.Add(entity);
     }
@@ -23,7 +26,6 @@ public class DbSet<T> : IEnumerable<T> where T : Entity
     public void Remove(T entity)
     {
         entity.State = EntityState.Deleted;
-        _data.Remove(entity);
     }
 
     public IEnumerator<T> GetEnumerator()

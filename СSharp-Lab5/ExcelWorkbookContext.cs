@@ -8,20 +8,20 @@ public class ExcelWorkbookContext
 {
     private string _path;
 
-    private readonly DbSet<ProductTransportInfo> _productTransportInfos;
-    private readonly DbSet<Product> _products;
-    private readonly DbSet<Category> _categories;
-    private readonly DbSet<Shop> _shops;
-
     public ExcelWorkbookContext(string path)
     {
         _path = path;
 
-        _productTransportInfos = new DbSet<ProductTransportInfo>();
-        _products = new DbSet<Product>();
-        _categories = new DbSet<Category>();
-        _shops = new DbSet<Shop>();
+        ProductTransportInfos = new DbSet<ProductTransportInfo>();
+        Products = new DbSet<Product>();
+        Categories = new DbSet<Category>();
+        Shops = new DbSet<Shop>();
     }
+    
+    public DbSet<ProductTransportInfo> ProductTransportInfos { get; init; }
+    public DbSet<Product> Products { get; init; }
+    public DbSet<Category> Categories { get; init; }
+    public DbSet<Shop> Shops { get; init; }
 
     public void LoadDatabase()
     {
@@ -49,19 +49,19 @@ public class ExcelWorkbookContext
 
     private void SaveProductTransportInfos(IXLWorksheet sheet)
     {
-        List<ProductTransportInfo> deleted = _productTransportInfos
+        List<ProductTransportInfo> deleted = ProductTransportInfos
             .Where(e => e.State == EntityState.Deleted)
             .ToList();
 
         if (deleted.Count > 0)
         {
-            HashSet<uint> keysToDelete = new HashSet<uint>(deleted.Select(e => e.Id));
+            HashSet<int> keysToDelete = new HashSet<int>(deleted.Select(e => e.Id));
             List<int> rowsToDelete = new List<int>();
 
             int lastRowNum = sheet.LastRowUsed().RowNumber();
             for (int row = 2; row <= lastRowNum; row++)
             {
-                if (uint.TryParse(sheet.Cell(row, 1).GetFormattedString(), out uint key)
+                if (int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out int key)
                     && keysToDelete.Contains(key))
                 {
                     rowsToDelete.Add(row);
@@ -79,7 +79,7 @@ public class ExcelWorkbookContext
             }
         }
 
-        List<ProductTransportInfo> added = _productTransportInfos
+        List<ProductTransportInfo> added = ProductTransportInfos
             .Where(e => e.State == EntityState.Added)
             .ToList();
 
@@ -88,12 +88,12 @@ public class ExcelWorkbookContext
             return;
         }
 
-        HashSet<uint> existingKeys = new HashSet<uint>();
+        HashSet<int> existingKeys = new HashSet<int>();
         int lastRow = sheet.LastRowUsed().RowNumber();
 
         for (int row = 2; row <= lastRow; row++)
         {
-            if (uint.TryParse(sheet.Cell(row, 1).GetFormattedString(), out uint key))
+            if (int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out int key))
             {
                 existingKeys.Add(key);
             }
@@ -123,7 +123,7 @@ public class ExcelWorkbookContext
 
     private void SaveProducts(IXLWorksheet sheet)
     {
-        List<Product> deleted = _products
+        List<Product> deleted = Products
             .Where(e => e.State == EntityState.Deleted)
             .ToList();
 
@@ -154,7 +154,7 @@ public class ExcelWorkbookContext
             }
         }
 
-        List<Product> added = _products
+        List<Product> added = Products
             .Where(e => e.State == EntityState.Added)
             .ToList();
         if (added.Count == 0) return;
@@ -194,19 +194,19 @@ public class ExcelWorkbookContext
 
     private void SaveCategories(IXLWorksheet sheet)
     {
-        List<Category> deleted = _categories
+        List<Category> deleted = Categories
             .Where(e => e.State == EntityState.Deleted)
             .ToList();
 
         if (deleted.Count > 0)
         {
-            HashSet<uint> keysToDelete = new HashSet<uint>(deleted.Select(e => e.Id));
+            HashSet<int> keysToDelete = new HashSet<int>(deleted.Select(e => e.Id));
             List<int> rowsToDelete = new List<int>();
 
             int lastRowNum = sheet.LastRowUsed().RowNumber();
             for (int row = 2; row <= lastRowNum; row++)
             {
-                if (uint.TryParse(sheet.Cell(row, 1).GetFormattedString(), out uint key)
+                if (int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out int key)
                     && keysToDelete.Contains(key))
                 {
                     rowsToDelete.Add(row);
@@ -224,17 +224,17 @@ public class ExcelWorkbookContext
             }
         }
 
-        List<Category> added = _categories
+        List<Category> added = Categories
             .Where(e => e.State == EntityState.Added)
             .ToList();
         if (added.Count == 0) return;
 
-        HashSet<uint> existingKeys = new HashSet<uint>();
+        HashSet<int> existingKeys = new HashSet<int>();
         int lastRow = sheet.LastRowUsed().RowNumber();
 
         for (int row = 2; row <= lastRow; row++)
         {
-            if (uint.TryParse(sheet.Cell(row, 1).GetFormattedString(), out uint key))
+            if (int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out int key))
             {
                 existingKeys.Add(key);
             }
@@ -260,7 +260,7 @@ public class ExcelWorkbookContext
 
     private void SaveShops(IXLWorksheet sheet)
     {
-        List<Shop> deleted = _shops
+        List<Shop> deleted = Shops
             .Where(e => e.State == EntityState.Deleted)
             .ToList();
 
@@ -291,7 +291,7 @@ public class ExcelWorkbookContext
             }
         }
 
-        List<Shop> added = _shops
+        List<Shop> added = Shops
             .Where(e => e.State == EntityState.Added)
             .ToList();
         if (added.Count == 0) return;
@@ -332,28 +332,28 @@ public class ExcelWorkbookContext
 
         string article;
         string title;
-        uint categoryId;
-        uint purchasePrice;
-        uint sellingPrice;
-        uint possibleDiscount;
+        int categoryId;
+        int purchasePrice;
+        int sellingPrice;
+        int possibleDiscount;
 
         for (int row = 2; row <= lastRowNum; row++)
         {
             article = sheet.Cell(row, 1).GetString();
 
-            if (!uint.TryParse(sheet.Cell(row, 2).GetFormattedString(), out categoryId))
+            if (!int.TryParse(sheet.Cell(row, 2).GetFormattedString(), out categoryId))
             {
                 continue;
             }
 
             title = sheet.Cell(row, 3).GetString();
 
-            if (!uint.TryParse(sheet.Cell(row, 4).GetFormattedString(), out purchasePrice))
+            if (!int.TryParse(sheet.Cell(row, 4).GetFormattedString(), out purchasePrice))
             {
                 continue;
             }
 
-            if (!uint.TryParse(sheet.Cell(row, 5).GetFormattedString(), out sellingPrice))
+            if (!int.TryParse(sheet.Cell(row, 5).GetFormattedString(), out sellingPrice))
             {
                 continue;
             }
@@ -362,7 +362,7 @@ public class ExcelWorkbookContext
                 .Replace("%", "")
                 .Trim();
 
-            if (!uint.TryParse(rawDiscount, out possibleDiscount))
+            if (!int.TryParse(rawDiscount, out possibleDiscount))
             {
                 continue;
             }
@@ -372,7 +372,7 @@ public class ExcelWorkbookContext
                 continue;
             }
 
-            _products.Add(new Product(article, categoryId, title,
+            Products.Add(new Product(article, categoryId, title,
                 purchasePrice, sellingPrice, possibleDiscount));
         }
     }
@@ -381,13 +381,13 @@ public class ExcelWorkbookContext
     {
         int lastRowNum = sheet.LastRowUsed().RowNumber();
 
-        uint id;
+        int id;
         string name;
         string ageRestriction;
 
         for (int row = 2; row <= lastRowNum; row++)
         {
-            if (!uint.TryParse(sheet.Cell(row, 1).GetFormattedString(), out id))
+            if (!int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out id))
             {
                 continue;
             }
@@ -395,7 +395,7 @@ public class ExcelWorkbookContext
             name = sheet.Cell(row, 2).GetString();
             ageRestriction = sheet.Cell(row, 3).GetString();
 
-            _categories.Add(new Category(id, name, ageRestriction));
+            Categories.Add(new Category(id, name, ageRestriction));
         }
     }
 
@@ -413,7 +413,7 @@ public class ExcelWorkbookContext
             district = sheet.Cell(row, 2).GetString();
             street = sheet.Cell(row, 3).GetString();
 
-            _shops.Add(new Shop(id, district, street));
+            Shops.Add(new Shop(id, district, street));
         }
     }
 
@@ -421,17 +421,17 @@ public class ExcelWorkbookContext
     {
         int lastRowNum = sheet.LastRowUsed().RowNumber();
 
-        uint id;
+        int id;
         DateTime dateTime;
         string shopId;
         string article;
         string operationType;
-        uint count;
+        int count;
         string hasDiscountCardStatus;
 
         for (int row = 2; row <= lastRowNum; row++)
         {
-            if (!uint.TryParse(sheet.Cell(row, 1).GetFormattedString(), out id))
+            if (!int.TryParse(sheet.Cell(row, 1).GetFormattedString(), out id))
             {
                 continue;
             }
@@ -445,7 +445,7 @@ public class ExcelWorkbookContext
             article = sheet.Cell(row, 4).GetString();
             operationType = sheet.Cell(row, 5).GetString();
 
-            if (!uint.TryParse(sheet.Cell(row, 6).GetFormattedString(), out count))
+            if (!int.TryParse(sheet.Cell(row, 6).GetFormattedString(), out count))
             {
                 continue;
             }
@@ -455,7 +455,7 @@ public class ExcelWorkbookContext
             ProductTransportInfo info = new ProductTransportInfo(id, dateTime, shopId, article,
                 operationType, count, hasDiscountCardStatus);
 
-            _productTransportInfos.Add(info);
+            ProductTransportInfos.Add(info);
         }
     }
 }

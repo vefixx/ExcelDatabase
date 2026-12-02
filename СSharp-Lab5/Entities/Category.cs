@@ -2,14 +2,14 @@
 
 public class Category : Entity
 {
-    public Category(uint id, string name, string ageRestriction)
+    public Category(int id, string name, string ageRestriction)
     {
         Id = id;
         Name = name;
         AgeRestriction = ageRestriction;
     }
 
-    public uint Id { get; init; }
+    public int Id { get; init; }
     public string Name { get; init; }
     public string AgeRestriction { get; init; }
 

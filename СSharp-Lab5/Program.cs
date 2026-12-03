@@ -351,7 +351,8 @@ class Program
                         (sale, animal) => new
                         {
                             Sale = sale,
-                            Animal = animal})
+                            Animal = animal
+                        })
                     .Join(_context.Buyers,
                         x => x.Sale.BuyerId,
                         buyer => buyer.Id,
@@ -363,7 +364,7 @@ class Program
                         })
                     .Count(x => x.Animal.Breed == breed);
 
-                Console.WriteLine($"Количество проданных животных породы «{breed}»: {result}");
+                Console.WriteLine($"Количество проданных животных породы {breed}: {result}");
 
                 break;
             }
